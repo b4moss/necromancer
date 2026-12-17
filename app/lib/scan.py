@@ -1205,6 +1205,27 @@ def run_health_check() -> bool:
             else:
                 print("reachable: false")
             cloud_ok = reachable
+        elif provider == "opencloud":
+            endpoint_cfg = raw.get("opencloud", {})
+            if isinstance(endpoint_cfg, dict):
+                endpoint = str(endpoint_cfg.get("endpoint", "<missing-endpoint>"))
+            try:
+                try:
+                    from .opencloud import test_opencloud_connection
+                except ImportError:
+                    from lib.opencloud import test_opencloud_connection
+
+                reachable = bool(test_opencloud_connection())
+            except Exception as e:
+                print(f"reachable: false (error during cloud check: {e})")
+                reachable = False
+            print(f"provider: {provider}")
+            print(f"endpoint: {endpoint}")
+            if reachable:
+                print("reachable: true")
+            else:
+                print("reachable: false")
+            cloud_ok = reachable
         else:
             endpoint_cfg = raw.get(provider, {})
             if isinstance(endpoint_cfg, dict):

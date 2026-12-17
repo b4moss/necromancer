@@ -130,7 +130,7 @@ Keypad bindings (1 → diary, etc.) are also defined here.
 ## Upload configuration (`upload.json`)
 
 Where to upload scan results is configured via `~/app/config/upload.json`.  
-Supported `provider` values are **`nextcloud`** and **`cells`** (Pydio Cells).  
+Supported `provider` values are **`nextcloud`**, **`cells`** (Pydio Cells), and **`opencloud`** (OpenCloud).  
 Copy `~/app/config/upload.example.json` to `upload.json` and edit credentials (do not commit secrets).
 
 ### Nextcloud
@@ -178,6 +178,30 @@ Copy `~/app/config/upload.example.json` to `upload.json` and edit credentials (d
   - **delete_after_upload**: Whether to delete local files/directories after a successful upload.
 
 Developer-facing current spec: [docs/dev/specs/pydio_cells.md](../pydio_cells.md).
+
+### OpenCloud
+
+```json
+{
+  "provider": "opencloud",
+  "opencloud": {
+    "endpoint": "https://<host>/dav/spaces/<space-id>/",
+    "username": "your_username",
+    "password": "your_opencloud_app_token",
+    "upload_folder": "Scans/",
+    "delete_after_upload": true
+  }
+}
+```
+
+- **provider**: `"opencloud"`
+- **opencloud**: OpenCloud configuration (WebDAV `/dav/spaces/<space-id>/` + Basic auth):  
+  - **endpoint**: Space-scoped WebDAV base URL. Must end with `/`. Space ids may contain `$`.  
+  - **username / password**: Basic credentials. Put the OpenCloud app token in `password`.  
+  - **upload_folder**: Destination folder path on OpenCloud (relative).  
+  - **delete_after_upload**: Whether to delete local files/directories after a successful upload.
+
+Developer-facing current spec: [docs/specs/opencloud.md](../opencloud.md).
 
 In the future, Dropbox or Google Drive support can be added by extending `upload.json` with another provider
 and adding a corresponding adapter, without changing the scanning logic.

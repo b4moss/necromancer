@@ -130,7 +130,7 @@ Bus 001 Device 004: ID 04c5:132b FUJITSU LIMITED ScanSnap iX500
 ## アップロード設定（`upload.json`）
 
 スキャン結果をどのクラウドにアップロードするかは `~/app/config/upload.json` で設定します。  
-サポートする `provider` は **`nextcloud`** と **`cells`**（Pydio Cells）です。  
+サポートする `provider` は **`nextcloud`**、**`cells`**（Pydio Cells）、**`opencloud`**（OpenCloud）です。  
 例示は `~/app/config/upload.example.json` を `upload.json` にコピーして編集してください（秘密情報はコミットしない）。
 
 ### Nextcloud
@@ -178,6 +178,30 @@ Bus 001 Device 004: ID 04c5:132b FUJITSU LIMITED ScanSnap iX500
   - **delete_after_upload**: アップロード完了後にローカルファイル／ディレクトリを削除するかどうか。
 
 開発者向けの現行仕様は [docs/dev/specs/pydio_cells.md](../pydio_cells.md) を参照してください。
+
+### OpenCloud
+
+```json
+{
+  "provider": "opencloud",
+  "opencloud": {
+    "endpoint": "https://<host>/dav/spaces/<space-id>/",
+    "username": "your_username",
+    "password": "your_opencloud_app_token",
+    "upload_folder": "Scans/",
+    "delete_after_upload": true
+  }
+}
+```
+
+- **provider**: `"opencloud"`
+- **opencloud**: OpenCloud 用の詳細設定（WebDAV `/dav/spaces/<space-id>/` + Basic 認証）。  
+  - **endpoint**: スペース込みの WebDAV ベース URL。必ず末尾に `/` を付ける。space-id に `$` が含まれることがある。  
+  - **username / password**: Basic 認証。`password` には OpenCloud のアプリトークンを入れる。  
+  - **upload_folder**: OpenCloud 上のアップロード先フォルダ（相対パス）。  
+  - **delete_after_upload**: アップロード完了後にローカルファイル／ディレクトリを削除するかどうか。
+
+開発者向けの現行仕様は [docs/specs/opencloud.md](../opencloud.md) を参照してください。
 
 今後 Dropbox や Google Drive などに対応する場合も、`upload.json` の `provider` を切り替え、  
 各クラウド向けセクションを追加するだけで済む想定です。
