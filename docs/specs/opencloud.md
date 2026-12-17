@@ -2,7 +2,7 @@
 
 | 項目 | 値 |
 |------|-----|
-| 状態 | **実装中**（[#61](https://github.com/b4moss/necromancer/issues/61) → `dev-v0.5.0`） |
+| 状態 | **現行仕様**（[#61](https://github.com/b4moss/necromancer/issues/61) → `dev-v0.5.0`） |
 | `provider` | `opencloud`（セクション名も `opencloud`） |
 | 転送 | OpenCloud WebDAV（`/dav/spaces/<space-id>/`）+ curl + Basic |
 | テスト仕様 | [plan_opencloud.md](../tests/plan_opencloud.md) |
@@ -84,15 +84,15 @@
 
 ## 4. 受け入れ条件
 
-- [ ] `provider: "opencloud"` で OpenCloud WebDAV へアップロードできる
-- [ ] `opencloud` セクションに 5 キーがあり、欠落／不正は `ValueError`
-- [ ] MKCOL は親から順。201 / 405 成功、409 / その他 / ステータス無しは失敗
-- [ ] PUT は 201 / 204 / 任意 2xx で成功
-- [ ] `delete_after_upload` が directory / pdf で動作する
-- [ ] `--health` で接続確認できる（PROPFIND Depth 0 または HEAD。2xx / 207 OK）
-- [ ] 認証情報・`-v` 出力がログに出ない。curl は argv リスト、`$` はそのまま
-- [ ] 既存 Cells / Nextcloud 経路が回帰しない
-- [ ] モック pytest が CI で緑
+- [x] `provider: "opencloud"` で OpenCloud WebDAV へアップロードできる
+- [x] `opencloud` セクションに 5 キーがあり、欠落／不正は `ValueError`
+- [x] MKCOL は親から順。201 / 405 成功、409 / その他 / ステータス無しは失敗
+- [x] PUT は 201 / 204 / 任意 2xx で成功
+- [x] `delete_after_upload` が directory / pdf で動作する
+- [x] `--health` で接続確認できる（PROPFIND Depth 0 または HEAD。2xx / 207 OK）
+- [x] 認証情報・`-v` 出力がログに出ない。curl は argv リスト、`$` はそのまま
+- [x] 既存 Cells / Nextcloud 経路が回帰しない
+- [x] モック pytest が CI で緑
 
 ----
 
