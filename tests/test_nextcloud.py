@@ -52,7 +52,7 @@ def test_create_remote_directory_201(monkeypatch):
             self.stdout = stdout
             self.stderr = ""
 
-    def fake_run(cmd, shell, capture_output, text):
+    def fake_run(cmd, *args, **kwargs):
         return DummyResult("HTTP/1.1 201 Created\n")
 
     monkeypatch.setattr(nextcloud, "load_nextcloud_config", fake_load_config)
@@ -76,7 +76,7 @@ def test_create_remote_directory_405(monkeypatch):
             self.stdout = stdout
             self.stderr = ""
 
-    def fake_run(cmd, shell, capture_output, text):
+    def fake_run(cmd, *args, **kwargs):
         return DummyResult("HTTP/1.1 405 Method Not Allowed\n")
 
     monkeypatch.setattr(nextcloud, "load_nextcloud_config", fake_load_config)
@@ -98,9 +98,8 @@ def test_create_remote_directory_no_status(monkeypatch, capsys):
             self.stdout = ""
             self.stderr = ""
 
-    def fake_run(cmd, shell, capture_output, text):
+    def fake_run(cmd, *args, **kwargs):
         return DummyResult()
-
     monkeypatch.setattr(nextcloud, "load_nextcloud_config", fake_load_config)
     monkeypatch.setattr(nextcloud.subprocess, "run", fake_run)
 
@@ -125,7 +124,7 @@ def test_upload_file_to_nextcloud_success(monkeypatch, tmp_path):
             self.stderr = stderr
             self.returncode = returncode
 
-    def fake_run(cmd, shell, capture_output, text):
+    def fake_run(cmd, *args, **kwargs):
         return DummyResult("HTTP/1.1 201 Created\n")
 
     file_path = tmp_path / "test.txt"
@@ -172,7 +171,7 @@ def test_upload_file_to_nextcloud_status_from_progress(monkeypatch, tmp_path):
             self.stderr = "some progress ... 100.0%"
             self.returncode = 0
 
-    def fake_run(cmd, shell, capture_output, text):
+    def fake_run(cmd, *args, **kwargs):
         return DummyResult()
 
     file_path = tmp_path / "test2.txt"
@@ -301,7 +300,7 @@ def test_upload_pdf_to_nextcloud_success(monkeypatch, tmp_path):
             self.stderr = ""
             self.returncode = 0
 
-    def fake_run(cmd, shell, capture_output, text):
+    def fake_run(cmd, *args, **kwargs):
         return DummyResult()
 
     pdf = tmp_path / "doc.pdf"
@@ -332,7 +331,7 @@ def test_upload_pdf_to_nextcloud_delete_after(monkeypatch, tmp_path):
             self.stderr = ""
             self.returncode = 0
 
-    def fake_run(cmd, shell, capture_output, text):
+    def fake_run(cmd, *args, **kwargs):
         return DummyResult()
 
     pdf = tmp_path / "doc2.pdf"
@@ -363,7 +362,7 @@ def test_test_nextcloud_connection_ok(monkeypatch):
             self.stderr = stderr
             self.returncode = returncode
 
-    def fake_run(cmd, shell, capture_output, text):
+    def fake_run(cmd, *args, **kwargs):
         # Simulate successful 200 response
         return DummyResult("HTTP/1.1 200 OK\n")
 
@@ -390,7 +389,7 @@ def test_test_nextcloud_connection_error_status(monkeypatch):
             self.stderr = stderr
             self.returncode = returncode
 
-    def fake_run(cmd, shell, capture_output, text):
+    def fake_run(cmd, *args, **kwargs):
         # Simulate 500 error
         return DummyResult("HTTP/1.1 500 Internal Server Error\n")
 
@@ -417,7 +416,7 @@ def test_test_nextcloud_connection_no_status_line(monkeypatch):
             self.stderr = stderr
             self.returncode = returncode
 
-    def fake_run(cmd, shell, capture_output, text):
+    def fake_run(cmd, *args, **kwargs):
         # No HTTP status line in stdout
         return DummyResult("")
 
@@ -426,4 +425,131 @@ def test_test_nextcloud_connection_no_status_line(monkeypatch):
 
     ok = nextcloud.test_nextcloud_connection()
     assert ok is False
+
+
+# Placeholders only — no real hosts, UUIDs, or production secrets.
+PLACEHOLDER_ENDPOINT = "https://example.invalid/remote.php/dav/files/user/"
+SECRET_PASSWORD = "p@ss$word with spaces!"
+
+
+def _assert_curl_argv_contract(cmd, kwargs, *, must_contain_substrings=None):
+    """curl must be an argv list without shell or -v; special chars stay in argv."""
+    assert isinstance(cmd, (list, tuple)), f"expected argv list, got {type(cmd).__name__}"
+    assert kwargs.get("shell") in (None, False)
+    assert "-v" not in cmd
+    if must_contain_substrings:
+        for needle in must_contain_substrings:
+            assert any(needle in str(arg) for arg in cmd), f"missing {needle!r} in argv {cmd}"
+
+
+def test_curl_argv_connection_no_shell_no_verbose_masks_credentials(monkeypatch, capsys):
+    """HEAD connectivity: argv list, no shell, no -v, credentials masked in output."""
+    cfg = {
+        "endpoint": PLACEHOLDER_ENDPOINT,
+        "username": "nc-user",
+        "password": SECRET_PASSWORD,
+    }
+    captured = []
+
+    class DummyResult:
+        def __init__(self):
+            self.stdout = "HTTP/1.1 200 OK\n"
+            self.stderr = ""
+            self.returncode = 0
+
+    def fake_run(cmd, **kwargs):
+        captured.append((cmd, kwargs))
+        _assert_curl_argv_contract(cmd, kwargs, must_contain_substrings=["$", " "])
+        # Password with $ / spaces must be a single argv element (no shell splitting).
+        assert f"nc-user:{SECRET_PASSWORD}" in cmd
+        assert "-v" not in cmd
+        assert "-I" in cmd
+        return DummyResult()
+
+    monkeypatch.setattr(nextcloud, "load_nextcloud_config", lambda: cfg)
+    monkeypatch.setattr(nextcloud.subprocess, "run", fake_run)
+
+    assert nextcloud.test_nextcloud_connection() is True
+    out = capsys.readouterr().out
+    assert SECRET_PASSWORD not in out
+    assert "nc-user:p@ss" not in out
+    assert "USERNAME:PASSWORD" in out
+    assert captured, "expected at least one curl invocation"
+
+
+def test_curl_argv_mkcol_preserves_special_chars_in_path(monkeypatch, capsys):
+    """MKCOL: argv list preserves $ and spaces in remote path; no credentials in output."""
+    remote_dir = "Scans/dir with space/$folder/"
+    cfg = {
+        "endpoint": PLACEHOLDER_ENDPOINT,
+        "username": "nc-user",
+        "password": SECRET_PASSWORD,
+    }
+    captured = []
+
+    class DummyResult:
+        def __init__(self):
+            self.stdout = "HTTP/1.1 201 Created\n"
+            self.stderr = ""
+            self.returncode = 0
+
+    def fake_run(cmd, **kwargs):
+        captured.append((cmd, kwargs))
+        _assert_curl_argv_contract(
+            cmd,
+            kwargs,
+            must_contain_substrings=["dir with space", "$folder"],
+        )
+        assert "MKCOL" in cmd
+        return DummyResult()
+
+    monkeypatch.setattr(nextcloud, "load_nextcloud_config", lambda: cfg)
+    monkeypatch.setattr(nextcloud.subprocess, "run", fake_run)
+
+    assert nextcloud.create_remote_directory(remote_dir) is True
+    out = capsys.readouterr().out
+    assert SECRET_PASSWORD not in out
+    assert "USERNAME:PASSWORD" in out
+    assert captured
+
+
+def test_curl_argv_put_no_shell_no_verbose_masks_credentials(monkeypatch, capsys, tmp_path):
+    """PUT: argv list, no shell, no -v, special chars in password/path preserved."""
+    local = tmp_path / "file with spaces.txt"
+    local.write_text("hello", encoding="utf-8")
+    remote_path = "Scans/path with space/$name.txt"
+    cfg = {
+        "endpoint": PLACEHOLDER_ENDPOINT,
+        "username": "nc-user",
+        "password": SECRET_PASSWORD,
+        "upload_folder": "Scans/",
+    }
+    captured = []
+
+    class DummyResult:
+        def __init__(self):
+            self.stdout = "HTTP/1.1 201 Created\n"
+            self.stderr = ""
+            self.returncode = 0
+
+    def fake_run(cmd, **kwargs):
+        captured.append((cmd, kwargs))
+        _assert_curl_argv_contract(
+            cmd,
+            kwargs,
+            must_contain_substrings=["path with space", "$name.txt", str(local)],
+        )
+        assert "PUT" in cmd
+        assert "--upload-file" in cmd
+        assert f"nc-user:{SECRET_PASSWORD}" in cmd
+        return DummyResult()
+
+    monkeypatch.setattr(nextcloud, "load_nextcloud_config", lambda: cfg)
+    monkeypatch.setattr(nextcloud.subprocess, "run", fake_run)
+
+    assert nextcloud.upload_file_to_nextcloud(str(local), remote_path) is True
+    out = capsys.readouterr().out
+    assert SECRET_PASSWORD not in out
+    assert "USERNAME:PASSWORD" in out
+    assert captured
 
