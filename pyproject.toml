@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "b4m-necromancer"
-version = "0.5.0"
+version = "0.5.1"
 description = "Revive your old scanner with Raspberry Pi Zero 2"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -26,8 +26,8 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/b4m-oss/necromancer"
-Issues = "https://github.com/b4m-oss/necromancer/issues"
+Homepage = "https://github.com/b4moss/necromancer"
+Issues = "https://github.com/b4moss/necromancer/issues"
 
 [tool.setuptools.packages.find]
 where = ["."]

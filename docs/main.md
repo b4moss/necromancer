@@ -1,6 +1,6 @@
 # b4m-necromancer - revive your old scanner with Raspberry Pi ZERO 2
 
-[![CI](https://github.com/b4m-oss/necromancer/actions/workflows/ci.yml/badge.svg)](https://github.com/b4m-oss/necromancer/actions/workflows/ci.yml)
+[![CI](https://github.com/b4moss/necromancer/actions/workflows/ci.yml/badge.svg)](https://github.com/b4moss/necromancer/actions/workflows/ci.yml)
 
 [English](./README.md)
 
@@ -43,17 +43,17 @@
 
 Raspberry Pi 上でリポジトリをクローンし、ルートのインストーラを実行します（内部で `app/install.sh` に委譲します）。
 
-**推奨**（リリースタグ `v0.3.0` 公開後）:
+**推奨**（リリースタグ `v0.5.1` 公開後）:
 
 ```bash
-git clone --branch v0.3.0 https://github.com/b4m-oss/necromancer.git ~/necromancer
+git clone --branch v0.5.1 https://github.com/b4moss/necromancer.git ~/necromancer
 cd ~/necromancer && ./install.sh
 ```
 
 タグがまだ無い場合は、開発ブランチを使ってください:
 
 ```bash
-git clone --branch dev-v0.3.0 https://github.com/b4m-oss/necromancer.git ~/necromancer
+git clone --branch develop https://github.com/b4moss/necromancer.git ~/necromancer
 # または: --branch main
 cd ~/necromancer && ./install.sh
 ```
