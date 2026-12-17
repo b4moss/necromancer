@@ -19,7 +19,7 @@ sudo chown $USER:$USER /var/log/scanner
 3. Deploy application files
 
 ```bash
-git clone --branch v0.5.0 https://github.com/b4m-oss/necromancer.git ~/necromancer
+git clone --branch v0.5.1 https://github.com/b4moss/necromancer.git ~/necromancer
 # Until the tag exists: --branch develop or --branch main
 mkdir -p ~/app
 cp -r ~/necromancer/app/* ~/app/
