@@ -116,8 +116,9 @@ def create_remote_directory(remote_dir: str) -> bool:
         # Build URL (ensure trailing slash)
         remote_url = f"{config['endpoint']}{remote_dir.rstrip('/')}/"
 
+        # Avoid -v: curl verbose mode prints Authorization headers into logs.
         curl_cmd = (
-            f"curl -v -i "
+            f"curl -i "
             f"-X MKCOL "
             f"-u '{config['username']}:{config['password']}' "
             f"-k '{remote_url}'"
@@ -203,9 +204,9 @@ def upload_file_to_nextcloud(file_path: str, remote_path: str = None):
         print(f"- remote URL: {remote_url}")
         print(f"- remote folder: {config['upload_folder']}")
         
-        # Execute curl via shell
+        # Execute curl via shell. Avoid -v (Authorization headers in stderr).
         curl_cmd = (
-            f"curl -v -i "
+            f"curl -i "
             f"-X PUT "
             f"-u '{config['username']}:{config['password']}' "
             f"--upload-file '{file_path}' "

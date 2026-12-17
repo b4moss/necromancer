@@ -13,6 +13,11 @@ try:
         upload_pdf_to_cells,
         upload_file_to_cells,
     )
+    from .opencloud import (
+        upload_directory_to_opencloud,
+        upload_pdf_to_opencloud,
+        upload_file_to_opencloud,
+    )
 except ImportError:
     _app_root = Path(__file__).resolve().parent.parent
     if str(_app_root) not in sys.path:
@@ -26,6 +31,11 @@ except ImportError:
         upload_directory_to_cells,
         upload_pdf_to_cells,
         upload_file_to_cells,
+    )
+    from lib.opencloud import (
+        upload_directory_to_opencloud,
+        upload_pdf_to_opencloud,
+        upload_file_to_opencloud,
     )
 
 
@@ -60,13 +70,29 @@ class CellsUploader:
         return upload_pdf_to_cells(pdf_path)
 
 
+class OpenCloudUploader:
+    """
+    Upload adapter for OpenCloud (WebDAV /dav/spaces/).
+    """
+
+    def upload_directory(self, dir_path: str) -> bool:
+        return upload_directory_to_opencloud(dir_path)
+
+    def upload_file(self, file_path: str) -> bool:
+        return upload_file_to_opencloud(file_path)
+
+    def upload_pdf(self, pdf_path: str) -> bool:
+        return upload_pdf_to_opencloud(pdf_path)
+
+
 def _load_upload_config_raw(config_path: str = str(Path(__file__).resolve().parent.parent / "config" / "upload.json")):
     """
     Helper to load raw data from upload.json.
     {
-      "provider": "nextcloud" | "cells",
+      "provider": "nextcloud" | "cells" | "opencloud",
       "nextcloud": { ... },
-      "cells": { ... }
+      "cells": { ... },
+      "opencloud": { ... }
     }
     """
     with open(config_path, "r", encoding="utf-8") as f:
@@ -76,7 +102,7 @@ def _load_upload_config_raw(config_path: str = str(Path(__file__).resolve().pare
 def get_uploader_from_config():
     """
     Return an appropriate upload adapter based on upload.json.
-    Supported: provider='nextcloud' | 'cells'.
+    Supported: provider='nextcloud' | 'cells' | 'opencloud'.
     """
     raw = _load_upload_config_raw()
     provider = raw.get("provider", "nextcloud")
@@ -85,6 +111,8 @@ def get_uploader_from_config():
         return NextcloudUploader()
     if provider == "cells":
         return CellsUploader()
+    if provider == "opencloud":
+        return OpenCloudUploader()
 
     # Future extension point: dropbox / gdrive etc.
     print(f"Warning: unsupported provider specified: {provider}. Falling back to Nextcloud.")
