@@ -240,6 +240,8 @@
 
 ## `load_nextcloud_config`
 
+詳細は [plan_nextcloud.md](./plan_nextcloud.md) を正とする。
+
 - ステップ
   - `upload.json` を読み込んで dict に展開する。
   - `provider` フィールドを確認し、`"nextcloud"` 以外なら警告を出す。
@@ -256,12 +258,36 @@
 
 ---
 
+## `test_nextcloud_connection` / `create_remote_directory`（Nextcloud）
+
+詳細・curl 契約（argv / 秘密情報）は [plan_nextcloud.md](./plan_nextcloud.md) を正とする。
+
+- HEAD / MKCOL を **argv リスト**で実行する（`shell=True` 禁止、`-v` なし）。
+- 印刷コマンドは `USERNAME:PASSWORD` でマスクする。
+- パス・パスワードの特殊文字（`$`・空白など）はそのまま渡す。
+- MKCOL は 201 / 405 を成功、接続確認は 2xx〜3xx を成功とする（既存動作を維持）。
+
+### 正常系テスト
+
+- 接続確認 HTTP 200 → True
+- MKCOL HTTP 201 / 405 → True
+- argv list・`-v` 無し・認証情報非表示・特殊文字の透過
+
+### 異常系テスト
+
+- 接続確認 HTTP 500 / ステータス行無し → False
+- MKCOL ステータス行無し → False
+
+---
+
 ## `upload_file_to_nextcloud`
+
+詳細・curl 契約（argv / 秘密情報）は [plan_nextcloud.md](./plan_nextcloud.md) を正とする。
 
 - ステップ
   - ローカルファイルの存在を確認する。
   - `remote_path` が無い場合、`upload_folder + ファイル名` でリモートパスを決定する。
-  - `curl -X PUT` コマンドを組み立てて実行する。
+  - `curl -X PUT` を **argv リスト**で実行する（`shell=True` 禁止、`-v` なし、認証情報は印刷しない）。
   - stdout から HTTP ステータスコードを抽出し、2xx のとき成功とみなす。ステータス行が無い場合は戻り値や stderr から成否を推測する。
 
 ### 正常系テスト
