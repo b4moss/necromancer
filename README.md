@@ -48,10 +48,10 @@ As a result, SANE was discovered, and the idea came up to drive the scanner from
 
 On a Raspberry Pi, clone the repo and run the root installer (delegates to `app/install.sh`).
 
-**Recommended** (after the `v0.4.0` release tag exists):
+**Recommended** (after the `v0.5.0` release tag exists):
 
 ```bash
-git clone --branch v0.4.0 https://github.com/b4m-oss/necromancer.git ~/necromancer
+git clone --branch v0.5.0 https://github.com/b4m-oss/necromancer.git ~/necromancer
 cd ~/necromancer && ./install.sh
 ```
 
@@ -68,7 +68,7 @@ You can also run `make install-pi` from the repository root (same as `./install.
 **Optional** (from a cloned repository root; prefers the tagged script):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/b4m-oss/necromancer/v0.4.0/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/b4m-oss/necromancer/v0.5.0/install.sh | bash
 ```
 
 After install, copy `~/app/config/upload.example.json` → `~/app/config/upload.json` and edit credentials (do not commit secrets). See [Setup and configuration](./docs/en/setup_config.md).
