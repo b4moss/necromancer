@@ -952,6 +952,104 @@ def test_run_health_check_provider_not_nextcloud(monkeypatch, capsys):
     assert "reachable: N/A" in captured.out
 
 
+def test_run_health_check_opencloud_ok(monkeypatch, capsys):
+    monkeypatch.setattr(
+        scan,
+        "get_scanner_list",
+        lambda: "device `dev' is a scanner\n",
+    )
+
+    class DummyScanner:
+        def __init__(self):
+            self.device_name = "dev"
+
+        def check_scanner_available(self):
+            return True
+
+        def warm_up_scanner(self):
+            return True
+
+    monkeypatch.setattr(
+        scan.ScannerManager,
+        "get_instance",
+        classmethod(lambda cls: DummyScanner()),
+    )
+
+    endpoint = "https://example.invalid/dav/spaces/placeholder$space/"
+
+    def fake_load_upload():
+        return {
+            "provider": "opencloud",
+            "opencloud": {"endpoint": endpoint},
+        }
+
+    monkeypatch.setattr(scan, "_load_upload_config_raw", fake_load_upload)
+
+    import app.lib.opencloud as oc_mod
+
+    monkeypatch.setattr(oc_mod, "test_opencloud_connection", lambda: True)
+    monkeypatch.setattr(
+        scan,
+        "check_keypad_daemon_running",
+        lambda: (True, []),
+    )
+
+    ok = scan.run_health_check()
+    captured = capsys.readouterr()
+    assert ok is True
+    assert "provider: opencloud" in captured.out
+    assert "reachable: true" in captured.out
+
+
+def test_run_health_check_opencloud_ng(monkeypatch, capsys):
+    monkeypatch.setattr(
+        scan,
+        "get_scanner_list",
+        lambda: "device `dev' is a scanner\n",
+    )
+
+    class DummyScanner:
+        def __init__(self):
+            self.device_name = "dev"
+
+        def check_scanner_available(self):
+            return True
+
+        def warm_up_scanner(self):
+            return True
+
+    monkeypatch.setattr(
+        scan.ScannerManager,
+        "get_instance",
+        classmethod(lambda cls: DummyScanner()),
+    )
+
+    def fake_load_upload():
+        return {
+            "provider": "opencloud",
+            "opencloud": {
+                "endpoint": "https://example.invalid/dav/spaces/placeholder$space/",
+            },
+        }
+
+    monkeypatch.setattr(scan, "_load_upload_config_raw", fake_load_upload)
+
+    import app.lib.opencloud as oc_mod
+
+    monkeypatch.setattr(oc_mod, "test_opencloud_connection", lambda: False)
+    monkeypatch.setattr(
+        scan,
+        "check_keypad_daemon_running",
+        lambda: (True, []),
+    )
+
+    ok = scan.run_health_check()
+    captured = capsys.readouterr()
+    assert ok is False
+    assert "provider: opencloud" in captured.out
+    assert "reachable: false" in captured.out
+
+
 def test_run_health_check_scanners_fail(monkeypatch, capsys):
     def fake_get_scanners():
         raise RuntimeError("boom")
