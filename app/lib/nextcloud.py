@@ -1,7 +1,6 @@
 import json
 import os
 import subprocess
-import shutil
 from pathlib import Path
 
 
@@ -48,23 +47,19 @@ def test_nextcloud_connection() -> bool:
             return False
 
         # Use HEAD (-I) to avoid downloading content.
-        curl_cmd = (
-            f"curl -i -I "
-            f"-u '{config['username']}:{config['password']}' "
-            f"-k '{endpoint}'"
+        # argv list: no shell=True (special chars in password/URL stay literal).
+        # Avoid -v: curl verbose mode prints Authorization headers into logs.
+        curl_cmd = [
+            "curl", "-i", "-I",
+            "-u", f"{config['username']}:{config['password']}",
+            "-k", endpoint,
+        ]
+        print(
+            "Testing Nextcloud connectivity with command: "
+            f"curl -i -I -u 'USERNAME:PASSWORD' -k '{endpoint}'"
         )
-        safe_cmd = curl_cmd.replace(
-            f"{config['username']}:{config['password']}",
-            "USERNAME:PASSWORD",
-        )
-        print(f"Testing Nextcloud connectivity with command: {safe_cmd}")
 
-        result = subprocess.run(
-            curl_cmd,
-            shell=True,
-            capture_output=True,
-            text=True,
-        )
+        result = subprocess.run(curl_cmd, capture_output=True, text=True)
 
         print("\n===== Nextcloud connectivity check output =====")
         print("stdout:")
@@ -117,20 +112,19 @@ def create_remote_directory(remote_dir: str) -> bool:
         remote_url = f"{config['endpoint']}{remote_dir.rstrip('/')}/"
 
         # Avoid -v: curl verbose mode prints Authorization headers into logs.
-        curl_cmd = (
-            f"curl -i "
-            f"-X MKCOL "
-            f"-u '{config['username']}:{config['password']}' "
-            f"-k '{remote_url}'"
+        # argv list: no shell=True (special chars in path/password stay literal).
+        curl_cmd = [
+            "curl", "-i",
+            "-X", "MKCOL",
+            "-u", f"{config['username']}:{config['password']}",
+            "-k", remote_url,
+        ]
+        print(
+            "Create remote directory command: "
+            f"curl -i -X MKCOL -u 'USERNAME:PASSWORD' -k '{remote_url}'"
         )
 
-        safe_cmd = curl_cmd.replace(
-            f"{config['username']}:{config['password']}",
-            "USERNAME:PASSWORD"
-        )
-        print(f"Create remote directory command: {safe_cmd}")
-
-        result = subprocess.run(curl_cmd, shell=True, capture_output=True, text=True)
+        result = subprocess.run(curl_cmd, capture_output=True, text=True)
 
         print("\n===== MKCOL output =====")
         print("stdout:")
@@ -204,21 +198,22 @@ def upload_file_to_nextcloud(file_path: str, remote_path: str = None):
         print(f"- remote URL: {remote_url}")
         print(f"- remote folder: {config['upload_folder']}")
         
-        # Execute curl via shell. Avoid -v (Authorization headers in stderr).
-        curl_cmd = (
-            f"curl -i "
-            f"-X PUT "
-            f"-u '{config['username']}:{config['password']}' "
-            f"--upload-file '{file_path}' "
-            f"-k '{remote_url}'"
+        # Avoid -v: curl verbose mode prints Authorization headers into logs.
+        # argv list: no shell=True (special chars in path/password stay literal).
+        curl_cmd = [
+            "curl", "-i",
+            "-X", "PUT",
+            "-u", f"{config['username']}:{config['password']}",
+            "--upload-file", file_path,
+            "-k", remote_url,
+        ]
+        print(
+            "Executing command: "
+            f"curl -i -X PUT -u 'USERNAME:PASSWORD' "
+            f"--upload-file '{file_path}' -k '{remote_url}'"
         )
-        
-        # Log a safe version without credentials
-        safe_cmd = curl_cmd.replace(f"{config['username']}:{config['password']}", "USERNAME:PASSWORD")
-        print(f"Executing command: {safe_cmd}")
-        
-        # Run curl
-        result = subprocess.run(curl_cmd, shell=True, capture_output=True, text=True)
+
+        result = subprocess.run(curl_cmd, capture_output=True, text=True)
         
         # Dump stdout/stderr for debugging
         print("\n===== CURL output =====")
